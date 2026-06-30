@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NHI-1 — Access Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="status-dot green"></div>
+    <div>
+      <div class="identity-tag">Non-Human Identity</div>
+      <h1>NHI-1</h1>
+    </div>
+    <div class="badge badge-granted">Access Granted</div>
+  </header>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Identity</div>
+      <div class="value">nhi-1</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Type</div>
+      <div class="value">service-account</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Vault Status</div>
+      <div class="value green" id="vault-status">checking...</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Secret Retrieved</div>
+      <div class="value green" id="secret-value">—</div>
+    </div>
+  </div>
+
+  <div id="error-container"></div>
+
+  <div class="section-title">Access Log</div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Machine</th>
+        <th>Type</th>
+        <th>Permission</th>
+      </tr>
+    </thead>
+    <tbody id="log-body">
+      <tr><td colspan="4" class="empty">Loading logs...</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    async function loadAccess() {
+      try {
+        const res = await fetch('/access?maquina=nhi1');
+        const data = await res.json();
+        if (data.Secret) {
+          document.getElementById('vault-status').textContent = 'authenticated';
+          document.getElementById('secret-value').textContent = data.Secret;
+        } else {
+          document.getElementById('vault-status').textContent = 'error';
+          document.getElementById('secret-value').textContent = '—';
+          const errBox = document.createElement('div');
+          errBox.className = 'error-box';
+          errBox.textContent = data.Erro || 'Unknown error';
+          document.getElementById('error-container').appendChild(errBox);
+        }
+      } catch (e) {
+        document.getElementById('vault-status').textContent = 'unreachable';
+      }
+    }
+
+    async function loadLogs() {
+      try {
+        const res = await fetch('/logs');
+        const data = await res.json();
+        const tbody = document.getElementById('log-body');
+        if (!data.logs || data.logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="empty">No logs yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.logs.map(row => `
+          <tr>
+            <td>${row[0]}</td>
+            <td>${row[1]}</td>
+            <td>${row[2]}</td>
+            <td class="${row[3] === 'Read' ? 'perm-read' : 'perm-rejected'}">${row[3]}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        document.getElementById('log-body').innerHTML =
+          '<tr><td colspan="4" class="empty">Failed to load logs.</td></tr>';
+      }
+    }
+
+    loadAccess();
+    loadLogs();
+  </script>
+
+</body>
+</html>

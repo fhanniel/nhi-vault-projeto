@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NHI-2 — Access Denied</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="status-dot red"></div>
+    <div>
+      <div class="identity-tag">Non-Human Identity</div>
+      <h1>NHI-2</h1>
+    </div>
+    <div class="badge badge-denied">Access Denied</div>
+  </header>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Identity</div>
+      <div class="value">nhi-2</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Type</div>
+      <div class="value">service-account</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Vault Status</div>
+      <div class="value red">permission denied</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Secret Retrieved</div>
+      <div class="value red">none</div>
+    </div>
+  </div>
+
+  <div class="denied-block">
+    <div class="code">403</div>
+    <div class="message">This identity does not have access to the requested resource.</div>
+    <div class="detail" id="vault-error">Contacting Vault...</div>
+  </div>
+
+  <div class="section-title" style="margin-top: 2.5rem;">Why was access denied?</div>
+  <ul class="reason-list">
+    <li><span>nhi-2</span> has no policy granting read on <span>secret/nhi-credentials</span></li>
+    <li>Vault denies all requests not explicitly permitted — default is <span>deny</span></li>
+    <li>Only <span>nhi-1</span> holds the <span>policy</span> with read capability</li>
+  </ul>
+
+  <script>
+    async function checkAccess() {
+      try {
+        const res = await fetch('/access?maquina=nhi2');
+        const data = await res.json();
+        const detail = document.getElementById('vault-error');
+        if (data.Erro) {
+          const clean = data.Erro.split('\n').filter(l => l.trim()).join(' — ');
+          detail.textContent = clean;
+        } else {
+          detail.textContent = 'Unexpected: access was granted.';
+        }
+      } catch (e) {
+        document.getElementById('vault-error').textContent = 'Could not reach API.';
+      }
+    }
+    checkAccess();
+  </script>
+
+</body>
+</html>
